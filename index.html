@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0d0e12">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
-  /* Tema oscuro sobrio (v5.2): grises neutros, tipografía del sistema y un solo color de acento */
+  /* Tema oscuro sobrio (v5.4): grises neutros, tipografía del sistema y un solo color de acento */
   :root {
     --bg: #000000;
     --surface: #1c1c1e;
@@ -689,7 +689,7 @@
         <button class="btn chico" onclick="accionSistema('correoPrueba', this)">Probar</button></div>
       <div class="sis-fila"><div>Analizar demora del correo del reloj<div class="sub" id="sisDemora">Ayuda a elegir el margen de los avisos.</div></div>
         <button class="btn chico" onclick="accionSistema('analizarDemora', this)">Analizar</button></div>
-      <div class="sis-fila"><div>Sincronizar turnos con Finanzas Médicas<div class="sub" id="sisSyncTurnos">Se hace solo cuando detecta cambios; úsalo si acabas de editar turnos.</div></div>
+      <div class="sis-fila"><div>Sincronizar turnos en las hojas de marcaje<div class="sub" id="sisSyncTurnos">Se hace solo al agregar o quitar un turno; úsalo si editaste la hoja Turnos a mano.</div></div>
         <button class="btn chico" onclick="accionSistema('sincronizarTurnos', this)">Sincronizar</button></div>
       <div class="sis-fila"><div>Recalcular alertas del año<div class="sub">Útil después de cambiar feriados o permisos antiguos.</div></div>
         <button class="btn chico" onclick="accionSistema('recalcularAlertas', this)">Recalcular</button></div>
@@ -709,7 +709,7 @@ const DIAS_SEMANA = ["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes",
 
 let fechaVista = new Date();
 let datosMarcajes = {};
-let turnoDatesSet = new Set(); // "DD/MM/YYYY" con turno (Finanzas Médicas, vía el script)
+let turnoDatesSet = new Set(); // "DD/MM/YYYY" con turno (hoja Turnos, vía el script)
 let turnoInfoMap = new Map();  // "DD/MM/YYYY" -> {centro, horas, tipo}
 // v4.1: estos tres vienen del Apps Script (?accion=mes), la misma lógica que genera las alertas
 let feriadosMap = new Map();    // "DD/MM/YYYY" -> descripción
@@ -788,7 +788,9 @@ async function cargarMes(forzar) {
   let data;
   const gen = generacionCache;
   try {
-    data = await llamarConPin({ accion: 'datos', anio: año, mes: mesIdx });
+    const params = { accion: 'datos', anio: año, mes: mesIdx };
+    if (forzar) params.fresco = 1; // "Actualizar vista": el servidor vuelve a leer las hojas (no Gmail)
+    data = await llamarConPin(params);
   } catch (e) {
     data = { success: false, mensaje: e.message };
   }
@@ -1068,7 +1070,7 @@ function mostrarDetalle(fecha, info, especial) {
   if (info.tipoTurno) {
     textoTurno = `Turno: ${info.tipoTurno}${info.horasTurno ? ' · ' + info.horasTurno + 'h' : ''}`;
   } else if (info.turno) {
-    textoTurno = 'Turno registrado en Finanzas Médicas (sin correo de marcaje detectado ese día)';
+    textoTurno = 'Turno registrado (sin correo de marcaje detectado ese día)';
   } else {
     textoTurno = 'Sin turno ese día';
   }
@@ -1144,7 +1146,7 @@ function mostrarDetalleFuturo(fecha, info, especial) {
     ? `${especial.tipo} — ${especial.fraccion}${especial.notas ? ' (' + especial.notas + ')' : ''}`
     : '';
   document.getElementById('detalleTurno').textContent = info.turno
-    ? `Turno planificado${info.tipoTurno ? ' — ' + info.tipoTurno : ''} (según Finanzas Médicas)`
+    ? `Turno planificado${info.tipoTurno ? ' — ' + info.tipoTurno : ''}`
     : '';
   document.getElementById('bloqueCorregir').style.display = 'none';
   document.getElementById('detallePanel').style.display = 'block';
@@ -1977,7 +1979,7 @@ function renderizarSistema(s) {
   cont.innerHTML = '';
   const filas = [
     ['Revisión de olvidos cada 10 min', s.avisosTrigger, s.ultimaRevision ? `Última revisión: ${s.ultimaRevision}` : 'Aún no se ha ejecutado.', s.avisosTrigger ? 'desactivarAvisos' : 'activarAvisos'],
-    ['Importación diaria (10:00 y 21:00)', s.diarioTrigger, s.ultimoCorreo ? `Último correo del reloj importado: ${s.ultimoCorreo}` : '', s.diarioTrigger ? 'desactivarDiario' : 'activarDiario'],
+    ['Importación de Gmail', true, (s.ultimoCorreo ? `Último correo del reloj importado: ${s.ultimoCorreo}. ` : '') + 'Solo cuando presionas «Buscar en Gmail».', s.diarioTrigger ? 'desactivarDiario' : null],
     ['Archivado anual automático', s.archivoTrigger, 'Mueve el año anterior a hojas históricas cada 1 de enero.', s.archivoTrigger ? null : 'activarArchivo']
   ];
   filas.forEach(([titulo, activo, sub, op]) => {
@@ -1991,12 +1993,12 @@ function renderizarSistema(s) {
     der.style.cssText = 'display:flex; gap:8px; align-items:center; flex-shrink:0;';
     const pill = document.createElement('span');
     pill.className = 'pill ' + (activo ? 'on' : 'off');
-    pill.textContent = activo ? 'Activo' : 'Inactivo';
+    pill.textContent = titulo === 'Importación de Gmail' ? 'Manual' : (activo ? 'Activo' : 'Inactivo');
     der.appendChild(pill);
     if (op) {
       const b = document.createElement('button');
       b.className = 'btn chico';
-      b.textContent = activo ? 'Desactivar' : 'Activar';
+      b.textContent = op === 'desactivarDiario' ? 'Quitar la automática de 10:00 y 21:00' : (activo ? 'Desactivar' : 'Activar');
       b.onclick = () => accionSistema(op, b);
       der.appendChild(b);
     }
@@ -2014,6 +2016,21 @@ function renderizarSistema(s) {
   cont.insertBefore(rap, cont.children[1] || null);
   if (s.ultimaSyncTurnos) {
     document.getElementById('sisSyncTurnos').textContent = 'Última sincronización: ' + s.ultimaSyncTurnos + '. Se repite sola si cambian los turnos.';
+  }
+  if (s.turnosMigrados) {
+    const tm = document.createElement('div');
+    tm.className = 'sis-fila';
+    tm.innerHTML = '<div>Turnos guardados en esta app<div class="sub"></div></div>';
+    tm.querySelector('.sub').textContent = `Copia inicial: ${s.turnosMigrados}. Finanzas Médicas ya no se usa.`;
+    cont.appendChild(tm);
+  }
+  if (s.tiempos && s.tiempos.ms) {
+    const ms = s.tiempos.ms, seg = x => ((x || 0) / 1000).toFixed(1).replace('.', ',') + ' s';
+    const t = document.createElement('div');
+    t.className = 'sis-fila';
+    t.innerHTML = '<div>Última carga de un mes sin caché<div class="sub"></div></div>';
+    t.querySelector('.sub').textContent = `${s.tiempos.mes} (${s.tiempos.cuando}): ${seg(ms.total)} en total — turnos ${seg(ms.turnos)} · feriados ${seg(ms.feriados)} · permisos ${seg(ms.permisos)} · marcajes ${seg(ms.marcajes)} · saldos ${seg(ms.saldos)} · avisos ${seg(ms.avisos)} · tarifas ${seg(ms.tarifas)}. No incluye el arranque de Google (1–2 s).`;
+    cont.appendChild(t);
   }
   if (s.demora) {
     document.getElementById('sisDemora').textContent =
