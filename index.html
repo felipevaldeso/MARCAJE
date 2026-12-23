@@ -955,6 +955,7 @@ function renderVacaciones(d, año) {
   linea(`Días del año ${d.anio}`, fmtDias(d.propios));
   if (d.postergados) linea(d.anterior ? `Postergados de ${d.anterior.anio} (se usan primero)` : 'Acumulados de antes', fmtDias(d.postergados));
   linea('Usados o ya pedidos', d.usados ? '−' + fmtDias(d.usados) : fmtDias(0));
+  if (d.siguiente) linea(`Postergados a ${d.siguiente.anio}`, '−' + fmtDias(d.siguiente.postergados));
   linea(d.cerrado ? 'Quedaron sin usar' : 'Disponibles', fmtDias(d.disponibles), true);
   cont.appendChild(cuenta);
 
@@ -974,8 +975,10 @@ function renderVacaciones(d, año) {
     const t = document.createElement('span'); t.className = 'ok';
     t.textContent = `Postergación pedida el ${d.postergacion.fecha}: ${d.pasan === 1 ? 'pasa' : 'pasan'} ${fmtDias(d.pasan)} a ${d.anio + 1}${d.postergacion.nota ? ' · ' + d.postergacion.nota : ''}`;
     const b = document.createElement('button'); b.type = 'button'; b.className = 'btn-eliminar'; b.textContent = 'Quitar';
-    b.onclick = () => { if (confirm(`¿Quitar la postergación de ${d.anio}? Esos días dejan de pasar a ${d.anio + 1}.`)) accionVacaciones(b, { accion: 'quitarPostergacion', anio: d.anio }); };
+    b.onclick = () => { if (confirm(`¿Quitar la postergación de ${d.anio}? Esos días dejan de pasar a ${d.anio + 1}${d.cerrado ? '' : ' y vuelven a los disponibles de ' + d.anio}.`)) accionVacaciones(b, { accion: 'quitarPostergacion', anio: d.anio }); };
     fila.appendChild(t); fila.appendChild(b); cont.appendChild(fila);
+    const s = d.siguiente;
+    if (s) nota(`${d.cerrado ? 'Total de' : 'Para'} ${s.anio}: ${fmtDias(s.total)} (${String(s.propios).replace('.', ',')} del año + ${String(s.postergados).replace('.', ',')} ${s.postergados === 1 ? 'postergado' : 'postergados'}).${s.usados ? ` Ya pediste ${fmtDias(s.usados)}; quedan ${String(s.quedan).replace('.', ',')}.` : ''}`);
     if (d.vencen > 0) nota(`${fmtDias(d.vencen)} no ${d.vencen === 1 ? 'pasa' : 'pasan'} a ${d.anio + 1}${d.cerrado ? '.' : ': úsalos antes del 31/12.'}`);
   } else if (d.vencen > 0) {
     nota(d.cerrado
