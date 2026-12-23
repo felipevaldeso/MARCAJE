@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0d0e12">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
-  /* Tema oscuro sobrio (v5.4): grises neutros, tipografía del sistema y un solo color de acento */
+  /* Tema oscuro sobrio (v5.5): grises neutros, tipografía del sistema y un solo color de acento */
   :root {
     --bg: #000000;
     --surface: #1c1c1e;
@@ -210,6 +210,38 @@
   .fila-solicitud .info { display:flex; align-items:center; gap:8px; min-width:0; }
   .btn-eliminar { border:none; background:none; cursor:pointer; color: var(--accent); font-size:.85em; padding:2px 4px; font-weight:500; }
   .btn-eliminar:hover { color: var(--bad); }
+  /* Beneficios de bienestar (v5.5) */
+  .benef { padding: 14px 0; border-bottom:.5px solid var(--border); }
+  .benef:first-child { padding-top: 2px; } .benef:last-child { border-bottom:none; padding-bottom:0; }
+  .benef-top { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; }
+  .benef-top b { font-size:.92em; font-weight:600; color: var(--text) !important; }
+  .benef-estado { font-size:.72em; font-weight:500; padding:2px 9px; border-radius:999px; background: rgba(118,118,128,.24); color: var(--text-2); white-space:nowrap; }
+  .benef-estado.sol { background: var(--accent-soft); color: var(--accent-dark); }
+  .benef-estado.rec { background: rgba(48,209,88,.15); color:#5fd983; }
+  .benef-estado.rec-alerta { background: rgba(255,214,10,.16); color: var(--warn); }
+  .benef-cifras { display:flex; justify-content:space-between; font-size:.8em; color: var(--text-2); margin: 4px 0 6px; }
+  .benef-cifras b { color: var(--text) !important; font-weight:500; }
+  .benef-riel { height:6px; border-radius:3px; background: var(--surface-2); overflow:hidden; margin-bottom:8px; }
+  .benef-riel i { display:block; height:100%; border-radius:3px; background: var(--accent); }
+  .benef-riel i.excedido { background: var(--bad); }
+  .benef-hito { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:.8em; color: var(--text-2); padding: 5px 0; }
+  .benef-hito .ok { color: var(--text) !important; }
+  .benef-form { display:flex; flex-wrap:wrap; gap:8px; align-items:flex-end; margin-top:8px; }
+  .benef-form .form-campo { flex:1 1 120px; min-width:0; }
+  .benef-gastos { margin: 2px 0 4px; }
+  .benef > .benef-form { margin-bottom: 12px; }
+  .benef-gastos .fila-solicitud { padding: 7px 0; }
+  .benef-cfg-fila { display:grid; grid-template-columns: 1fr 1fr; gap:8px; padding:10px 0; border-bottom:.5px solid var(--border); }
+  .benef-cfg-fila .form-campo { min-width:0; }
+  .recordatorio-benef { display:none; cursor:pointer; margin-bottom:14px; padding:10px 12px; border-radius:10px; font-size:.8em; background: rgba(255,214,10,.12); color: var(--warn); }
+  /* Vacaciones por año (v5.6) */
+  .vac-cuenta { font-size:.84em; }
+  .vac-cuenta div { display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-bottom:.5px solid var(--border); color: var(--text-2); }
+  .vac-cuenta div b { color: var(--text) !important; font-weight:500; white-space:nowrap; }
+  .vac-cuenta div.total { border-bottom:none; }
+  .vac-cuenta div.total, .vac-cuenta div.total b { color: var(--text) !important; font-weight:600; }
+  .vac-nota { font-size:.8em; line-height:1.45; color: var(--text-2); margin:10px 0; }
+  .vac-nota.alerta { padding:10px 12px; border-radius:10px; background: rgba(255,214,10,.12); color: var(--warn); }
 
   /* ---- Turnos e ingresos ---- */
   .turno-item { display:flex; align-items:center; gap:12px; padding: 10px 0; border-bottom:.5px solid var(--border); }
@@ -358,6 +390,8 @@
   <div class="frase"><span id="fraseTexto"></span><span class="gatos">Loki · Kurochan · Haku</span></div>
 
   <section class="vista activa" data-vista="marcaje">
+  <div class="recordatorio-benef" id="recordatorioBenef" onclick="mostrarVista('permisos')"></div>
+  <div class="recordatorio-benef" id="recordatorioVac" onclick="mostrarVista('permisos')"></div>
   <div class="card avisos" id="avisosCard">
     <h2>Avisos de marcaje</h2>
     <div id="avisosConfig" class="aviso-config" style="display:none;"></div>
@@ -555,6 +589,21 @@
     </div>
   </div>
 
+  <div class="card" id="vacCard" style="display:none;">
+    <h2>Vacaciones <span class="anio-chip" id="vacAnio"></span></h2>
+    <div id="vacDetalle"></div>
+  </div>
+
+  <div class="card" id="benefCard">
+    <h2>Beneficios de bienestar <span class="anio-chip" id="benefAnio"></span></h2>
+    <div id="benefBanner" class="estado-banner" style="display:none;"></div>
+    <div id="benefLista"><div class="vacio-txt">Cargando…</div></div>
+    <div class="separador">
+      <button type="button" class="btn chico" onclick="abrirConfigBeneficios()" id="btnCfgBenef">Editar beneficios</button>
+      <div id="benefCfg" style="display:none; margin-top:10px;"></div>
+    </div>
+  </div>
+
   <div class="card">
     <h2>Licencias médicas</h2>
     <div id="licenciaBanner" class="estado-banner" style="display:none;"></div>
@@ -565,6 +614,10 @@
       </div>
       <button type="submit" class="btn primario" id="btnLicencia" style="align-self:flex-start;">Registrar licencia</button>
     </form>
+    <div class="separador">
+      <div class="subtitulo-lista"><span>Licencias registradas</span></div>
+      <div id="listaLicencias"></div>
+    </div>
   </div>
   </section>
 
@@ -872,6 +925,332 @@ function aplicarDatosMes(data, año, mesIdx) {
   if (data.solicitudes) cargarListaSolicitudes(data.solicitudes);
   if (data.avisos) cargarAvisos(data.avisos);
   renderTurnos();
+  if (data.beneficios) renderBeneficios(data.beneficios);
+  if (data.saldos) renderVacaciones(data.saldos.detalle, año);
+  if (data.licencias) renderLicencias(data.licencias);
+}
+
+// ======================================================
+// VACACIONES POR AÑO Y POSTERGACIÓN (v5.6)
+// ======================================================
+const fmtDias = n => `${String(n).replace('.', ',')} ${n === 1 ? 'día' : 'días'}`;
+
+function renderVacaciones(d, año) {
+  const card = document.getElementById('vacCard');
+  const rec = document.getElementById('recordatorioVac');
+  rec.style.display = 'none';
+  card.style.display = d ? 'block' : 'none';
+  if (!d) return;
+  document.getElementById('vacAnio').textContent = d.anio;
+  const cont = document.getElementById('vacDetalle');
+  cont.innerHTML = '';
+
+  const cuenta = document.createElement('div'); cuenta.className = 'vac-cuenta';
+  const linea = (txt, val, total) => {
+    const f = document.createElement('div'); if (total) f.className = 'total';
+    const t = document.createElement('span'); t.textContent = txt;
+    const v = document.createElement('b'); v.textContent = val;
+    f.appendChild(t); f.appendChild(v); cuenta.appendChild(f);
+  };
+  linea(`Días del año ${d.anio}`, fmtDias(d.propios));
+  if (d.postergados) linea(d.anterior ? `Postergados de ${d.anterior.anio} (se usan primero)` : 'Acumulados de antes', fmtDias(d.postergados));
+  linea('Usados o ya pedidos', d.usados ? '−' + fmtDias(d.usados) : fmtDias(0));
+  linea(d.cerrado ? 'Quedaron sin usar' : 'Disponibles', fmtDias(d.disponibles), true);
+  cont.appendChild(cuenta);
+
+  const nota = (txt, alerta) => {
+    const n = document.createElement('p'); n.className = 'vac-nota' + (alerta ? ' alerta' : ''); n.textContent = txt; cont.appendChild(n);
+  };
+
+  // Enero: el año anterior quedó con días y sin postergación anotada
+  const ant = d.anterior;
+  if (ant && ant.postergables > 0 && !ant.postergacion && !d.cerrado) {
+    nota(`De ${ant.anio} quedaron ${fmtDias(ant.postergables)} sin usar y sin postergación registrada, así que no se suman aquí. Si la pediste, anótala.`, true);
+    cont.appendChild(accionesPostergacion(ant.anio, ant.postergables, false));
+  }
+
+  if (d.postergacion) {
+    const fila = document.createElement('div'); fila.className = 'benef-hito';
+    const t = document.createElement('span'); t.className = 'ok';
+    t.textContent = `Postergación pedida el ${d.postergacion.fecha}: ${d.pasan === 1 ? 'pasa' : 'pasan'} ${fmtDias(d.pasan)} a ${d.anio + 1}${d.postergacion.nota ? ' · ' + d.postergacion.nota : ''}`;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn-eliminar'; b.textContent = 'Quitar';
+    b.onclick = () => { if (confirm(`¿Quitar la postergación de ${d.anio}? Esos días dejan de pasar a ${d.anio + 1}.`)) accionVacaciones(b, { accion: 'quitarPostergacion', anio: d.anio }); };
+    fila.appendChild(t); fila.appendChild(b); cont.appendChild(fila);
+    if (d.vencen > 0) nota(`${fmtDias(d.vencen)} no ${d.vencen === 1 ? 'pasa' : 'pasan'} a ${d.anio + 1}${d.cerrado ? '.' : ': úsalos antes del 31/12.'}`);
+  } else if (d.vencen > 0) {
+    nota(d.cerrado
+      ? `${fmtDias(d.vencen)} de ${d.anio} no ${d.vencen === 1 ? 'pasó' : 'pasaron'} a ${d.anio + 1} porque no hay postergación registrada.`
+      : `Lo que no uses antes del 31/12/${d.anio} pasa a ${d.anio + 1} solo si pides la postergación por escrito y la registras aquí.`, d.recordar);
+    if (d.postergables > 0 && d.anio <= new Date().getFullYear()) cont.appendChild(accionesPostergacion(d.anio, d.postergables, !d.cerrado));
+  }
+
+  if (d.recordar && d.anio === new Date().getFullYear()) {
+    rec.textContent = `Te quedan ${fmtDias(d.postergables)} de vacaciones de ${d.anio}. Úsalos o pide postergarlos antes del 31/12. Toca para ir a Permisos.`;
+    rec.style.display = 'block';
+  }
+}
+
+function accionesPostergacion(anio, maximo, conBorrador) {
+  const cont = document.createElement('div');
+  const acc = document.createElement('div'); acc.className = 'aviso-acciones'; acc.style.marginTop = '4px';
+  const bReg = document.createElement('button'); bReg.type = 'button'; bReg.className = 'btn primario chico'; bReg.textContent = `Registrar postergación de ${anio}`;
+  bReg.onclick = () => {
+    if (cont.querySelector('.benef-form')) return;
+    const f = document.createElement('div'); f.className = 'benef-form';
+    f.innerHTML = `<label class="form-campo">Fecha en que la pediste<input type="date" class="vp-fecha"></label>
+      <label class="form-campo">Días (vacío = todos)<input type="text" inputmode="decimal" class="vp-dias"></label>
+      <label class="form-campo" style="flex-basis:100%;">Nota (opcional)<input type="text" class="vp-nota" maxlength="200" placeholder="Ej: autorizada por correo"></label>
+      <button type="button" class="btn primario chico">Guardar</button><button type="button" class="btn chico">Cancelar</button>`;
+    f.querySelector('.vp-fecha').value = hoyISO();
+    f.querySelector('.vp-dias').placeholder = String(maximo).replace('.', ',');
+    const [bG, bC] = f.querySelectorAll('button');
+    bC.onclick = () => f.remove();
+    bG.onclick = () => {
+      const fecha = isoADDMMYYYY(f.querySelector('.vp-fecha').value);
+      if (!fecha) { toast('Elige la fecha en que la pediste.', false); return; }
+      accionVacaciones(bG, { accion: 'postergar', anio, fecha, dias: f.querySelector('.vp-dias').value, nota: f.querySelector('.vp-nota').value });
+    };
+    cont.appendChild(f);
+  };
+  acc.appendChild(bReg);
+  if (conBorrador) {
+    const bB = document.createElement('button'); bB.type = 'button'; bB.className = 'btn chico'; bB.textContent = 'Enviarme el borrador';
+    bB.onclick = () => accionVacaciones(bB, { accion: 'borradorPostergacion', anio }, true);
+    acc.appendChild(bB);
+  }
+  cont.appendChild(acc);
+  return cont;
+}
+
+async function accionVacaciones(btn, params, sinRecarga) {
+  const texto = btn.textContent;
+  btn.disabled = true; btn.textContent = '…';
+  try {
+    const data = await llamarConPin(params);
+    toast(data.mensaje || (data.success ? 'Listo.' : 'No se pudo guardar.'), !!data.success);
+    if (data.success && !sinRecarga) await cargarMes();
+  } catch (e) {
+    toast(e.message, false);
+  } finally {
+    btn.disabled = false; btn.textContent = texto;
+  }
+}
+
+function renderLicencias(lista) {
+  const cont = document.getElementById('listaLicencias');
+  cont.innerHTML = '';
+  if (!lista.length) {
+    cont.innerHTML = '<span style="color:var(--text-3); font-size:.82em;">Sin licencias registradas este año.</span>';
+    return;
+  }
+  lista.forEach(l => {
+    const fila = document.createElement('div'); fila.className = 'fila-solicitud';
+    const info = document.createElement('span'); info.className = 'info';
+    const rango = l.fechaFin && l.fechaFin !== l.fechaInicio ? `${l.fechaInicio} al ${l.fechaFin}` : l.fechaInicio;
+    info.innerHTML = '<span class="sigla licencia">L</span><span></span>';
+    info.lastChild.textContent = `${rango} · ${fmtDias(Number(l.dias) || 0)} ${Number(l.dias) === 1 ? 'hábil' : 'hábiles'}`;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn-eliminar'; b.textContent = 'Eliminar';
+    b.onclick = () => { if (confirm(`¿Eliminar la licencia del ${rango}?`)) accionVacaciones(b, { accion: 'eliminarLicencia', marcaTemporal: l.marcaTemporal }); };
+    fila.appendChild(info); fila.appendChild(b); cont.appendChild(fila);
+  });
+}
+
+// ======================================================
+// BENEFICIOS DE BIENESTAR (v5.5)
+// ======================================================
+let beneficiosActual = null;
+const dos = n => String(n).padStart(2, '0');
+const hoyISO = () => { const d = new Date(); return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`; };
+const ddmmADate = f => { const [d, m, a] = f.split('/').map(Number); return new Date(a, m - 1, d); };
+
+function renderBeneficios(b) {
+  beneficiosActual = b;
+  document.getElementById('benefAnio').textContent = b.anio;
+  const cont = document.getElementById('benefLista');
+  cont.innerHTML = '';
+  if (!b.items || !b.items.length) { cont.innerHTML = '<div class="vacio-txt">Sin beneficios configurados.</div>'; }
+  (b.items || []).forEach(it => cont.appendChild(tarjetaBeneficio(it, b.anio)));
+
+  // Recordatorio arriba del calendario (solo año en curso)
+  const pend = (b.items || []).filter(x => x.recordar);
+  const rec = document.getElementById('recordatorioBenef');
+  if (pend.length && b.anio === new Date().getFullYear()) {
+    rec.textContent = `Recuerda solicitar: ${pend.map(x => x.nombre).join(', ')}. Toca para ir a Permisos.`;
+    rec.style.display = 'block';
+  } else {
+    rec.style.display = 'none';
+  }
+}
+
+function estadoBeneficio(it) {
+  if (it.recibido) return { txt: 'Recibido', cls: 'rec' };
+  if (it.solicitado) return { txt: 'Solicitado', cls: 'sol' };
+  if (it.recordar) return { txt: 'Por solicitar', cls: 'rec-alerta' };
+  return { txt: 'Sin solicitar', cls: '' };
+}
+
+function tarjetaBeneficio(it, anio) {
+  const div = document.createElement('div');
+  div.className = 'benef';
+  const est = estadoBeneficio(it);
+  const top = document.createElement('div');
+  top.className = 'benef-top';
+  const nom = document.createElement('b'); nom.textContent = it.nombre;
+  const pill = document.createElement('span'); pill.className = 'benef-estado ' + est.cls; pill.textContent = est.txt;
+  top.appendChild(nom); top.appendChild(pill);
+  div.appendChild(top);
+
+  if (it.tipo === 'pozo') {
+    const cif = document.createElement('div');
+    cif.className = 'benef-cifras';
+    const usado = document.createElement('span'); usado.innerHTML = 'Usado <b></b>'; usado.querySelector('b').textContent = fmtCLP(it.usado);
+    const disp = document.createElement('span');
+    if (it.saldo >= 0) { disp.innerHTML = 'Disponible <b></b>'; disp.querySelector('b').textContent = `${fmtCLP(it.saldo)} de ${fmtCLP(it.monto)}`; }
+    else { disp.innerHTML = 'Excedido <b></b>'; disp.querySelector('b').textContent = `${fmtCLP(-it.saldo)} sobre ${fmtCLP(it.monto)}`; disp.style.color = 'var(--bad)'; }
+    cif.appendChild(usado); cif.appendChild(disp);
+    div.appendChild(cif);
+    const riel = document.createElement('div'); riel.className = 'benef-riel';
+    const barra = document.createElement('i');
+    barra.style.width = Math.min(100, it.monto ? it.usado / it.monto * 100 : 0) + '%';
+    if (it.saldo < 0) barra.className = 'excedido';
+    riel.appendChild(barra); div.appendChild(riel);
+
+    const lista = document.createElement('div'); lista.className = 'benef-gastos';
+    it.gastos.forEach(g => {
+      const f = document.createElement('div'); f.className = 'fila-solicitud';
+      const info = document.createElement('span'); info.className = 'info';
+      info.textContent = `${g.fecha} · ${g.detalle || 'Gasto médico'} · ${fmtCLP(g.monto)}`;
+      const del = document.createElement('button'); del.type = 'button'; del.className = 'btn-eliminar'; del.textContent = 'Eliminar';
+      del.onclick = () => eliminarBeneficioUI(g.id, '¿Eliminar este gasto? Se devuelve al pozo.');
+      f.appendChild(info); f.appendChild(del); lista.appendChild(f);
+    });
+    div.appendChild(lista);
+
+    const form = document.createElement('div'); form.className = 'benef-form';
+    form.innerHTML = `<label class="form-campo">Fecha<input type="date" class="bf-fecha"></label>
+      <label class="form-campo">Monto<input type="text" inputmode="numeric" class="bf-monto" placeholder="Ej: 25000"></label>
+      <label class="form-campo" style="flex-basis:100%;">Detalle (opcional)<input type="text" class="bf-detalle" maxlength="200" placeholder="Ej: consulta, farmacia, examen"></label>
+      <button type="button" class="btn primario chico">Agregar gasto</button>`;
+    form.querySelector('.bf-fecha').value = hoyISO();
+    form.querySelector('button').onclick = (ev) => enviarBeneficio(ev.target, {
+      beneficio: it.id, op: 'gasto', fecha: isoADDMMYYYY(form.querySelector('.bf-fecha').value),
+      monto: form.querySelector('.bf-monto').value, detalle: form.querySelector('.bf-detalle').value, anio });
+    div.appendChild(form);
+  } else if (it.monto) {
+    const cif = document.createElement('div'); cif.className = 'benef-cifras';
+    cif.textContent = `Monto esperado: ${fmtCLP(it.monto)}`;
+    div.appendChild(cif);
+  }
+
+  div.appendChild(hitoBeneficio(it, anio, 'solicitado'));
+  div.appendChild(hitoBeneficio(it, anio, 'recibido'));
+  return div;
+}
+
+function hitoBeneficio(it, anio, op) {
+  const marca = it[op];
+  const cont = document.createElement('div');
+  const fila = document.createElement('div'); fila.className = 'benef-hito';
+  const txt = document.createElement('span');
+  const etiqueta = op === 'solicitado' ? 'Solicitado' : 'Recibido';
+  const btn = document.createElement('button'); btn.type = 'button';
+  if (marca) {
+    txt.className = 'ok';
+    txt.textContent = `${etiqueta} el ${marca.fecha}${op === 'recibido' && marca.monto ? ' · ' + fmtCLP(marca.monto) : ''}`;
+    btn.className = 'btn-eliminar'; btn.textContent = 'Quitar';
+    btn.onclick = () => eliminarBeneficioUI(marca.id, `¿Quitar la marca de ${etiqueta.toLowerCase()}?`);
+  } else {
+    txt.textContent = `${etiqueta}: —`;
+    btn.className = 'btn chico'; btn.textContent = `Marcar ${etiqueta.toLowerCase()}`;
+    btn.onclick = () => {
+      if (cont.querySelector('.benef-form')) return;
+      const f = document.createElement('div'); f.className = 'benef-form';
+      f.innerHTML = `<label class="form-campo">Fecha<input type="date" class="bf-fecha"></label>` +
+        (op === 'recibido' ? `<label class="form-campo">Monto recibido (opcional)<input type="text" inputmode="numeric" class="bf-monto"></label>` : '') +
+        `<button type="button" class="btn primario chico">Guardar</button><button type="button" class="btn chico">Cancelar</button>`;
+      f.querySelector('.bf-fecha').value = hoyISO();
+      if (op === 'recibido' && it.tipo === 'pozo') f.querySelector('.bf-monto').value = it.usado ? Math.min(it.usado, it.monto) : '';
+      else if (op === 'recibido' && it.monto) f.querySelector('.bf-monto').value = it.monto;
+      const [bG, bC] = f.querySelectorAll('button');
+      bC.onclick = () => f.remove();
+      bG.onclick = () => enviarBeneficio(bG, { beneficio: it.id, op, anio,
+        fecha: isoADDMMYYYY(f.querySelector('.bf-fecha').value), monto: f.querySelector('.bf-monto') ? f.querySelector('.bf-monto').value : '' });
+      cont.appendChild(f);
+    };
+  }
+  fila.appendChild(txt); fila.appendChild(btn);
+  cont.appendChild(fila);
+  return cont;
+}
+
+async function enviarBeneficio(btn, params) {
+  if (!params.fecha) { toast('Elige una fecha.', false); return; }
+  const texto = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Guardando…';
+  try {
+    const data = await llamarConPin(Object.assign({ accion: 'beneficio' }, params));
+    toast(data.mensaje || (data.success ? 'Listo.' : 'No se pudo guardar.'), !!data.success);
+    if (data.success && data.beneficios) renderBeneficios(data.beneficios);
+  } catch (e) {
+    toast(e.message, false);
+  } finally {
+    btn.disabled = false; btn.textContent = texto;
+  }
+}
+
+async function eliminarBeneficioUI(id, pregunta) {
+  if (!confirm(pregunta)) return;
+  try {
+    const data = await llamarConPin({ accion: 'eliminarBeneficio', id, anio: beneficiosActual ? beneficiosActual.anio : fechaVista.getFullYear() });
+    toast(data.mensaje || 'Listo.', !!data.success);
+    if (data.success && data.beneficios) renderBeneficios(data.beneficios);
+  } catch (e) { toast(e.message, false); }
+}
+
+function abrirConfigBeneficios() {
+  const caja = document.getElementById('benefCfg');
+  if (caja.style.display === 'block') { caja.style.display = 'none'; return; }
+  const lista = (beneficiosActual && beneficiosActual.config) ? beneficiosActual.config.map(x => Object.assign({}, x)) : [];
+  caja.innerHTML = '';
+  const filas = document.createElement('div');
+  const agregarFila = (b) => {
+    const f = document.createElement('div'); f.className = 'benef-cfg-fila';
+    f.dataset.id = b.id || '';
+    f.innerHTML = `<label class="form-campo">Nombre<input type="text" class="c-nombre" maxlength="60"></label>
+      <label class="form-campo">Tipo<select class="c-tipo"><option value="pozo">Pozo de gastos</option><option value="bono">Bono</option></select></label>
+      <label class="form-campo"><span class="c-lbl-monto">Monto</span><input type="text" inputmode="numeric" class="c-monto"></label>
+      <label class="form-campo">Recordar desde (DD/MM)<input type="text" class="c-rec" maxlength="5" placeholder="Ej: 15/03"></label>
+      <button type="button" class="btn-eliminar" style="justify-self:start;">Quitar este beneficio</button>`;
+    f.querySelector('.c-nombre').value = b.nombre || '';
+    f.querySelector('.c-tipo').value = b.tipo || 'bono';
+    f.querySelector('.c-monto').value = b.monto || '';
+    f.querySelector('.c-rec').value = b.recordar || '';
+    const lbl = () => { f.querySelector('.c-lbl-monto').textContent = f.querySelector('.c-tipo').value === 'pozo' ? 'Pozo anual' : 'Monto esperado (opcional)'; };
+    f.querySelector('.c-tipo').onchange = lbl; lbl();
+    f.querySelector('button').onclick = () => f.remove();
+    filas.appendChild(f);
+  };
+  lista.forEach(agregarFila);
+  caja.appendChild(filas);
+  const nota = document.createElement('div'); nota.className = 'sub'; nota.style.cssText = 'font-size:.72em; margin:8px 0;';
+  nota.textContent = 'Deja «Recordar desde» vacío si no quieres recordatorio. Si quitas un beneficio, sus registros quedan guardados en la hoja Beneficios pero dejan de mostrarse.';
+  caja.appendChild(nota);
+  const acc = document.createElement('div'); acc.className = 'aviso-acciones';
+  acc.innerHTML = '<button type="button" class="btn chico">Agregar beneficio</button><button type="button" class="btn primario chico">Guardar</button>';
+  const [bAdd, bSave] = acc.querySelectorAll('button');
+  bAdd.onclick = () => agregarFila({ tipo: 'bono' });
+  bSave.onclick = async () => {
+    const datos = [...filas.querySelectorAll('.benef-cfg-fila')].map(f => ({ id: f.dataset.id, nombre: f.querySelector('.c-nombre').value,
+      tipo: f.querySelector('.c-tipo').value, monto: f.querySelector('.c-monto').value, recordar: f.querySelector('.c-rec').value }));
+    bSave.disabled = true;
+    try {
+      const data = await llamarConPin({ accion: 'configBeneficios', lista: JSON.stringify(datos), anio: beneficiosActual ? beneficiosActual.anio : fechaVista.getFullYear() });
+      toast(data.mensaje || 'Listo.', !!data.success);
+      if (data.success) { caja.style.display = 'none'; renderBeneficios(data.beneficios); }
+    } catch (e) { toast(e.message, false); } finally { bSave.disabled = false; }
+  };
+  caja.appendChild(acc);
+  caja.style.display = 'block';
 }
 
 // Horario de hoy que entrega el servidor: { fecha, entrada, salida, margen }
@@ -1223,7 +1602,8 @@ async function cargarSaldos(anio, precargado) {
     const data = precargado || await llamarConPin({ accion: 'saldos', anio: anio });
     if (data.success) {
       document.getElementById('saldoAdminNum').textContent = data.admin;
-      document.getElementById('saldoVacNum').textContent = data.vacaciones;
+      document.getElementById('saldoVacNum').textContent = data.detalle === null ? '–' : data.vacaciones;
+      if (!precargado) renderVacaciones(data.detalle, anio);
     }
   } catch (e) {
     document.getElementById('saldoAdminNum').textContent = '–';
@@ -1717,6 +2097,7 @@ const ETIQUETAS_WEB = {
   saldoAdmin: 'Días administrativos por año',
   saldoVac: 'Vacaciones por año',
   saldoArrastre: 'Vacaciones acumuladas al iniciar (2026)',
+  avisoPostergacion: 'Avisarme en noviembre si me quedan vacaciones',
   nombre: 'Nombre en la Ficha'
 };
 const GRUPOS_HORARIOS = [
@@ -1840,6 +2221,7 @@ function renderizarCamposCfg() {
   const grid = document.createElement('div'); grid.className = 'cfg-grid';
   ['saldoAdmin', 'saldoVac', 'saldoArrastre'].forEach(k => porClave[k] && grid.appendChild(crearCampoCfg(porClave[k])));
   saldos.appendChild(grid);
+  if (porClave.avisoPostergacion) saldos.appendChild(crearCampoCfg(porClave.avisoPostergacion));
   if (porClave.nombre) saldos.appendChild(crearCampoCfg(porClave.nombre));
 }
 
@@ -1979,9 +2361,10 @@ function renderizarSistema(s) {
   cont.innerHTML = '';
   const filas = [
     ['Revisión de olvidos cada 10 min', s.avisosTrigger, s.ultimaRevision ? `Última revisión: ${s.ultimaRevision}` : 'Aún no se ha ejecutado.', s.avisosTrigger ? 'desactivarAvisos' : 'activarAvisos'],
-    ['Importación de Gmail', true, (s.ultimoCorreo ? `Último correo del reloj importado: ${s.ultimoCorreo}. ` : '') + 'Solo cuando presionas «Buscar en Gmail».', s.diarioTrigger ? 'desactivarDiario' : null],
-    ['Archivado anual automático', s.archivoTrigger, 'Mueve el año anterior a hojas históricas cada 1 de enero.', s.archivoTrigger ? null : 'activarArchivo']
+    ['Importación de Gmail', true, (s.ultimoCorreo ? `Último correo del reloj importado: ${s.ultimoCorreo}. ` : '') + 'Solo cuando presionas «Buscar en Gmail».', s.diarioTrigger ? 'desactivarDiario' : null]
   ];
+  // v5.6: el archivado anual ya no existe; solo aparece si quedó programado de una versión anterior
+  if (s.archivoTrigger) filas.push(['Archivado anual (de una versión anterior)', true, 'Ya no hace nada: las hojas de cada año se conservan. Puedes quitarlo.', 'desactivarArchivo']);
   filas.forEach(([titulo, activo, sub, op]) => {
     const fila = document.createElement('div');
     fila.className = 'sis-fila';
@@ -2005,6 +2388,13 @@ function renderizarSistema(s) {
     fila.appendChild(izq); fila.appendChild(der);
     cont.appendChild(fila);
   });
+  const post = document.createElement('div');
+  post.className = 'sis-fila';
+  post.innerHTML = '<div>Borrador de postergación de vacaciones<div class="sub"></div></div>';
+  post.querySelector('.sub').textContent = s.avisoPostergacionEnviado
+    ? `Enviado a tu correo este año: ${s.avisoPostergacionEnviado}.`
+    : 'Te llega a ti desde el 1 de noviembre, si te quedan días y no hay postergación registrada.' + (s.avisosTrigger ? '' : ' Necesita la revisión cada 10 min activa.');
+  cont.appendChild(post);
   const rap = document.createElement('div');
   rap.className = 'sis-fila';
   rap.innerHTML = '<div>Búsqueda rápida de Gmail<div class="sub"></div></div><span class="pill"></span>';
